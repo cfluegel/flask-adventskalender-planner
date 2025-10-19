@@ -1,0 +1,32 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <style>
+    .login-container {
+      max-width: 420px;
+      margin: 0 auto;
+    }
+
+    .login-description {
+      margin-bottom: 1.5rem;
+      color: rgba(31, 41, 51, 0.75);
+    }
+  </style>
+
+  <div class="login-container">
+    <h1>Anmeldung</h1>
+    <p class="login-description">
+      Bitte melde dich mit deinem Adventskalender-Konto an, um deinen Status einzusehen oder Tage zu verwalten.
+    </p>
+    <form method="post">
+      {{ form.hidden_tag() }}
+      <label for="username">{{ form.username.label }}</label>
+      {{ form.username(id='username', autofocus=True) }}
+
+      <label for="password">{{ form.password.label }}</label>
+      {{ form.password(id='password') }}
+
+      {{ form.submit() }}
+    </form>
+  </div>
+{% endblock %}

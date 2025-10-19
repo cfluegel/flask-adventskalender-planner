@@ -1,0 +1,90 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <style>
+    .admin-dashboard {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .admin-section {
+      background: rgba(255, 255, 255, 0.7);
+      border-radius: 12px;
+      border: 1px solid rgba(47, 82, 51, 0.2);
+      padding: 1.5rem;
+    }
+
+    .admin-section h2 {
+      margin-top: 0;
+      color: var(--green);
+    }
+
+    .info-list {
+      list-style: none;
+      padding: 0;
+      margin: 1rem 0 0;
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    .info-list li {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      font-weight: 600;
+    }
+
+    .info-label {
+      color: rgba(31, 41, 51, 0.7);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      font-size: 0.8rem;
+    }
+  </style>
+
+  <h1>Admin-Bereich</h1>
+  <p>Verwalte die aktuelle Projektphase und bereite kommende Kalenderjahre vor.</p>
+
+  <div class="admin-dashboard">
+    <section class="admin-section">
+      <h2>Phase festlegen</h2>
+      <p>Aktuelle Phase: <strong>{{ current_phase }}</strong></p>
+      <form method="post">
+        {{ phase_form.hidden_tag() }}
+        <label for="{{ phase_form.phase.id }}">{{ phase_form.phase.label }}</label>
+        {{ phase_form.phase(id=phase_form.phase.id) }}
+        {{ phase_form.submit() }}
+      </form>
+    </section>
+
+    <section class="admin-section">
+      <h2>Kommendes Jahr vorbereiten</h2>
+      {% if next_year_exists %}
+        <p>Die Kalendertage für {{ next_year_to_initialize }} sind bereits angelegt.</p>
+      {% else %}
+        <p>Lege jetzt die Kalendertage für {{ next_year_to_initialize }} an.</p>
+        <form method="post">
+          {{ next_year_form.hidden_tag() }}
+          {{ next_year_form.submit() }}
+        </form>
+      {% endif %}
+      <ul class="info-list">
+        <li>
+          <span class="info-label">Vorhandene Jahre</span>
+          <span>{{ years|length }}</span>
+        </li>
+        {% if years %}
+          <li>
+            <span class="info-label">Ältestes Jahr</span>
+            <span>{{ years[0] }}</span>
+          </li>
+          <li>
+            <span class="info-label">Neuestes Jahr</span>
+            <span>{{ years[-1] }}</span>
+          </li>
+        {% endif %}
+      </ul>
+    </section>
+  </div>
+{% endblock %}

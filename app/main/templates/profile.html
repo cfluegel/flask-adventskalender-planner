@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <style>
+    .profile-layout {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 2rem;
+    }
+
+    .profile-section {
+      background: rgba(255, 255, 255, 0.6);
+      border-radius: 12px;
+      border: 1px solid rgba(47, 82, 51, 0.2);
+      padding: 1.5rem;
+    }
+
+    .profile-section h2 {
+      margin-top: 0;
+      color: var(--green);
+    }
+
+    .profile-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      display: grid;
+      gap: 0.75rem;
+    }
+
+    .profile-list li {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .profile-label {
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(31, 41, 51, 0.5);
+    }
+
+    .profile-value {
+      font-weight: 600;
+      color: var(--red);
+    }
+  </style>
+
+  <h1>Profil</h1>
+  <p>Hier findest du die wichtigsten Daten zu deinem Adventskalender-Konto.</p>
+
+  <div class="profile-layout">
+    <div class="profile-section">
+      <h2>Kontodaten</h2>
+      <ul class="profile-list">
+        <li>
+          <span class="profile-label">Benutzername</span>
+          <span class="profile-value">{{ user.username }}</span>
+        </li>
+        <li>
+          <span class="profile-label">Name</span>
+          <span class="profile-value">{{ user.get_full_name() }}</span>
+        </li>
+        <li>
+          <span class="profile-label">E-Mail</span>
+          <span class="profile-value">{{ user.email }}</span>
+        </li>
+        <li>
+          <span class="profile-label">Handynummer</span>
+          <span class="profile-value">{{ user.mobile_number or 'noch nicht hinterlegt' }}</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="profile-section">
+      <h2>Rolle</h2>
+      <p>Du bist im System als <strong>{{ user.role.name }}</strong> hinterlegt.</p>
+      {% if user.advent_days %}
+        <p>Aktuell zugewiesene Tage:</p>
+        <ul class="profile-list">
+          {% for day in user.advent_days %}
+            <li>
+              <span class="profile-label">Tag</span>
+              <span class="profile-value">{{ day.day_number }}. Dezember</span>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>Dir wurde noch kein Kalendertag zugeordnet.</p>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <style>
+    .summary {
+      display: flex;
+      gap: 1.5rem;
+      margin: 1.5rem 0;
+      flex-wrap: wrap;
+    }
+
+    .summary-card {
+      flex: 1 1 180px;
+      background: rgba(47, 82, 51, 0.08);
+      border-radius: 12px;
+      padding: 1.25rem;
+      text-align: center;
+    }
+
+    .summary-card.free {
+      background: rgba(140, 28, 19, 0.08);
+    }
+
+    .summary-card h2 {
+      margin: 0;
+      font-size: 2.5rem;
+      color: var(--green);
+    }
+
+    .summary-card.free h2 {
+      color: var(--red);
+    }
+
+    .day-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 1rem;
+    }
+
+    .day-card {
+      border-radius: 12px;
+      padding: 1rem;
+      text-align: center;
+      font-weight: 600;
+      position: relative;
+      border: 1px solid rgba(47, 82, 51, 0.25);
+      background: rgba(255, 255, 255, 0.5);
+    }
+
+    .day-card.assigned {
+      background: rgba(140, 28, 19, 0.12);
+      border-color: rgba(140, 28, 19, 0.25);
+      color: var(--red);
+    }
+
+    .day-card.free {
+      background: rgba(47, 82, 51, 0.12);
+      border-color: rgba(47, 82, 51, 0.25);
+      color: var(--green);
+    }
+
+    .day-card .number {
+      font-size: 1.2rem;
+      margin-bottom: 0.25rem;
+      white-space: nowrap;
+    }
+
+    .legend {
+      display: flex;
+      gap: 1rem;
+      margin-top: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.95rem;
+    }
+
+    .legend-color {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+    }
+  </style>
+
+  <span class="phase-badge">{{ current_phase }}</span>
+  <h1>Planungsstand Adventskalender</h1>
+
+  {% if active_year %}
+    <h2>{{ active_year }}</h2>
+    <p>
+      Wir betrachten den Kalender für {{ active_year }}. Hier siehst du, welche Tage bereits vergeben sind
+      und wo wir noch kreative Ideen brauchen. Die Zuordnung bleibt geheim, bis alle Plätze vergeben sind.
+    </p>
+
+    <div class="summary">
+      <div class="summary-card assigned">
+        <h2>{{ assigned }}</h2>
+        <p>Tage verplant</p>
+      </div>
+      <div class="summary-card free">
+        <h2>{{ available }}</h2>
+        <p>Tage noch frei</p>
+      </div>
+    </div>
+
+    <div class="day-grid">
+      {% for day in advent_days %}
+        <div class="day-card {{ 'assigned' if day.is_assigned() else 'free' }}">
+          <div class="number">{{ day.day_number }}</div>
+          <div class="status">{{ 'verplant' if day.is_assigned() else 'frei' }}</div>
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="legend">
+      <div class="legend-item">
+        <span class="legend-color" style="background: rgba(140, 28, 19, 0.6);"></span> verplant
+      </div>
+      <div class="legend-item">
+        <span class="legend-color" style="background: rgba(47, 82, 51, 0.6);"></span> frei
+      </div>
+    </div>
+  {% else %}
+    <p>Es wurden noch keine Kalendertage angelegt. Bitte wende dich an eine Administratorin oder einen Administrator.</p>
+  {% endif %}
+{% endblock %}

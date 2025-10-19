@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8">
+    <title>Advent Kalender Planner</title>
+    <style>
+      :root {
+        --red: #8c1c13;
+        --green: #2f5233;
+        --white: #fdfdfb;
+        --accent: #c7522a;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Helvetica Neue", Arial, sans-serif;
+        background: linear-gradient(135deg, rgba(47, 82, 51, 0.15), rgba(140, 28, 19, 0.15));
+        color: #1f2933;
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+      }
+
+      header {
+        background-color: var(--green);
+        color: var(--white);
+        padding: 1rem 2rem;
+      }
+
+      nav {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        max-width: 1200px;
+        margin: 0 auto;
+      }
+
+      .nav-left,
+      .nav-right {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+      }
+
+      nav a {
+        text-decoration: none;
+        color: var(--white);
+        font-weight: 600;
+        letter-spacing: 0.02em;
+      }
+
+      nav a:hover,
+      nav a:focus {
+        text-decoration: underline;
+      }
+
+      .container {
+        flex: 1;
+        width: 100%;
+        max-width: 1200px;
+        margin: 2rem auto;
+        padding: 0 2rem;
+      }
+
+      .card {
+        background: var(--white);
+        border-radius: 12px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+        padding: 2rem;
+      }
+
+      h1 {
+        color: var(--red);
+        margin-top: 0;
+      }
+
+      .flash {
+        padding: 0.75rem 1rem;
+        margin-bottom: 1rem;
+        border-radius: 8px;
+        border: 1px solid transparent;
+      }
+
+      .flash.info {
+        background: rgba(47, 82, 51, 0.12);
+        color: var(--green);
+        border-color: rgba(47, 82, 51, 0.2);
+      }
+
+      .flash.success {
+        background: rgba(47, 82, 51, 0.2);
+        color: var(--green);
+        border-color: rgba(47, 82, 51, 0.3);
+      }
+
+      .flash.danger {
+        background: rgba(140, 28, 19, 0.12);
+        color: var(--red);
+        border-color: rgba(140, 28, 19, 0.2);
+      }
+
+      .phase-badge {
+        display: inline-block;
+        padding: 0.35rem 0.75rem;
+        border-radius: 999px;
+        background: rgba(47, 82, 51, 0.15);
+        color: var(--green);
+        font-weight: 600;
+        margin-bottom: 1rem;
+      }
+
+      form {
+        display: grid;
+        gap: 1rem;
+      }
+
+      label {
+        font-weight: 600;
+        color: var(--green);
+      }
+
+      input {
+        padding: 0.75rem;
+        border-radius: 8px;
+        border: 1px solid rgba(47, 82, 51, 0.35);
+        font-size: 1rem;
+      }
+
+      input:focus {
+        outline: 2px solid var(--accent);
+        border-color: transparent;
+      }
+
+      input[type="submit"] {
+        cursor: pointer;
+        border: none;
+        background: var(--red);
+        color: var(--white);
+        font-weight: 600;
+        transition: background 0.2s ease;
+      }
+
+      input[type="submit"]:hover {
+        background: var(--accent);
+      }
+
+      footer {
+        text-align: center;
+        padding: 1rem 0;
+        color: rgba(31, 41, 51, 0.6);
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <div class="nav-left">
+          <a href="{{ url_for('main.index') }}">Home</a>
+          <a href="{{ url_for('main.status') }}">Status</a>
+          {% if is_admin %}
+            <a href="{{ url_for('main.admin_dashboard') }}">Admin</a>
+            <a href="{{ url_for('main.admin_users') }}">Benutzerverwaltung</a>
+            <a href="{{ url_for('main.admin_calendar') }}">Kalender</a>
+          {% endif %}
+        </div>
+        <div class="nav-right">
+          {% if current_user.is_authenticated %}
+            <a href="{{ url_for('main.profile') }}">{{ current_user.username }}</a>
+            <a href="{{ url_for('main.logout') }}">Logout</a>
+          {% else %}
+            <a href="{{ url_for('main.login') }}">Login</a>
+          {% endif %}
+        </div>
+      </nav>
+    </header>
+
+    <div class="container">
+      {% with messages = get_flashed_messages(with_categories=True) %}
+        {% if messages %}
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        {% endif %}
+      {% endwith %}
+
+      <main class="card">
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+
+    <footer>
+      Advent Kalender Planner &copy; {{ current_year|default(2024) }}
+    </footer>
+  </body>
+</html>

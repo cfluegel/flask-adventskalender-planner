@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <style>
+    .year-nav {
+      display: flex;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+      flex-wrap: wrap;
+    }
+
+    .year-link {
+      display: inline-block;
+      padding: 0.45rem 0.9rem;
+      border-radius: 999px;
+      background: rgba(47, 82, 51, 0.15);
+      color: var(--green);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .year-link.active {
+      background: var(--green);
+      color: var(--white);
+    }
+
+    .calendar-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .calendar-table th,
+    .calendar-table td {
+      padding: 0.75rem;
+      border-bottom: 1px solid rgba(47, 82, 51, 0.15);
+      text-align: left;
+    }
+
+    .calendar-table th {
+      color: var(--green);
+      text-transform: uppercase;
+      font-size: 0.85rem;
+      letter-spacing: 0.05em;
+    }
+
+    .tag-free {
+      color: var(--red);
+      font-weight: 600;
+    }
+
+    .tag-assigned {
+      color: var(--green);
+      font-weight: 600;
+    }
+
+    .action-cell {
+      display: grid;
+      gap: 0.5rem;
+    }
+
+    .assign-form {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .assign-select {
+      padding: 0.45rem;
+      border-radius: 6px;
+      border: 1px solid rgba(47, 82, 51, 0.3);
+    }
+
+    .assign-submit,
+    .unassign-button {
+      border-radius: 6px;
+      border: 1px solid rgba(47, 82, 51, 0.3);
+      padding: 0.5rem 0.75rem;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .assign-submit {
+      background: rgba(47, 82, 51, 0.15);
+      color: var(--green);
+    }
+
+    .assign-submit:hover {
+      background: rgba(47, 82, 51, 0.25);
+    }
+
+    .unassign-button {
+      background: rgba(140, 28, 19, 0.1);
+      color: var(--red);
+      border-color: rgba(140, 28, 19, 0.3);
+    }
+
+    .unassign-button:hover {
+      background: rgba(140, 28, 19, 0.2);
+    }
+  </style>
+
+  <h1>Kalenderübersicht</h1>
+  <p>Hier kannst du vergangene und aktuelle Adventskalender-Jahre einsehen.</p>
+
+  {% if years %}
+    <div class="year-nav">
+      {% for year in years %}
+        <a
+          href="{{ url_for('main.admin_calendar', year=year) }}"
+          class="year-link {{ 'active' if year == selected_year }}"
+        >
+          {{ year }}
+        </a>
+      {% endfor %}
+    </div>
+
+    {% if selected_year %}
+      <h2>Kalender {{ selected_year }}</h2>
+      {% if advent_days %}
+        <table class="calendar-table">
+          <thead>
+            <tr>
+              <th>Tag</th>
+              <th>Datum</th>
+              <th>Vorname</th>
+              <th>Nachname</th>
+              <th>Status</th>
+              <th>Aktion</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for day in advent_days %}
+              {% set assign_form = assign_forms.get(day.id) %}
+              {% set unassign_form = unassign_forms.get(day.id) %}
+              <tr>
+                <td>{{ day.day_number }}</td>
+                <td>{{ day.day_date.strftime('%d.%m.%Y') }}</td>
+                <td>{{ day.participant.first_name if day.participant else '—' }}</td>
+                <td>{{ day.participant.last_name if day.participant else '—' }}</td>
+                <td>
+                  {% if day.is_assigned() %}
+                    <span class="tag-assigned">verplant</span>
+                  {% else %}
+                    <span class="tag-free">frei</span>
+                  {% endif %}
+                </td>
+                <td class="action-cell">
+                  {% if assign_form %}
+                    <form
+                      method="post"
+                      action="{{ url_for('main.admin_assign_day', year=selected_year, day_id=day.id) }}"
+                      class="assign-form"
+                    >
+                      {{ assign_form.hidden_tag() }}
+                      {{ assign_form.day_id() }}
+                      {{ assign_form.user_id(class_='assign-select') }}
+                      {{ assign_form.submit(class_='assign-submit', value='Speichern') }}
+                    </form>
+                  {% endif %}
+                  {% if unassign_form %}
+                    <form
+                      method="post"
+                      action="{{ url_for('main.admin_unassign_day', year=selected_year, day_id=day.id) }}"
+                    >
+                      {{ unassign_form.hidden_tag() }}
+                      {{ unassign_form.day_id() }}
+                      {{ unassign_form.submit(class_='unassign-button', value='Zuweisung entfernen') }}
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p>Für dieses Jahr wurden noch keine Kalendertage angelegt.</p>
+      {% endif %}
+    {% else %}
+      <p>Aktuell sind noch keine Kalendertage hinterlegt.</p>
+    {% endif %}
+  {% else %}
+    <p>Noch keine Kalenderjahre vorhanden. Lege zuerst ein Jahr im Admin-Bereich an.</p>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,257 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <style>
+    .admin-users-layout {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .admin-card {
+      background: rgba(255, 255, 255, 0.7);
+      border-radius: 12px;
+      border: 1px solid rgba(47, 82, 51, 0.2);
+      padding: 1.5rem;
+    }
+
+    .admin-card--form {
+      width: min(100%, 520px);
+      justify-self: start;
+    }
+
+    .admin-card--wide {
+      grid-column: 1 / -1;
+    }
+
+    .admin-card h2 {
+      margin-top: 0;
+      color: var(--green);
+    }
+
+    .user-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+
+    .user-table th,
+    .user-table td {
+      padding: 0.65rem;
+      border-bottom: 1px solid rgba(47, 82, 51, 0.15);
+      text-align: left;
+      vertical-align: top;
+      word-break: break-word;
+    }
+
+    .user-table th {
+      color: var(--green);
+      text-transform: uppercase;
+      font-size: 0.8rem;
+      letter-spacing: 0.05em;
+    }
+
+    .delete-button {
+      background: rgba(140, 28, 19, 0.1);
+      color: var(--red);
+      border: 1px solid rgba(140, 28, 19, 0.3);
+      padding: 0.35rem 0.75rem;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 0.25rem;
+    }
+
+    .password-field {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .generate-button,
+    .toggle-button {
+      padding: 0.6rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid rgba(47, 82, 51, 0.35);
+      background: rgba(47, 82, 51, 0.12);
+      color: var(--green);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .generate-button:hover,
+    .toggle-button:hover {
+      background: rgba(47, 82, 51, 0.2);
+    }
+
+    .self-badge {
+      display: inline-block;
+      padding: 0.35rem 0.65rem;
+      border-radius: 999px;
+      background: rgba(47, 82, 51, 0.12);
+      color: var(--green);
+      font-weight: 600;
+      font-size: 0.85rem;
+    }
+
+    .edit-button {
+      display: inline-block;
+      padding: 0.45rem 0.8rem;
+      border-radius: 6px;
+      border: 1px solid rgba(47, 82, 51, 0.35);
+      background: rgba(47, 82, 51, 0.15);
+      color: var(--green);
+      font-weight: 600;
+      text-decoration: none;
+      margin-right: 0.5rem;
+    }
+
+    .edit-button:hover {
+      background: rgba(47, 82, 51, 0.25);
+    }
+  </style>
+
+  <h1>Benutzerverwaltung</h1>
+  <p>Lege neue Benutzer an und verwalte bestehende Konten.</p>
+
+  <div class="admin-users-layout">
+    <section class="admin-card admin-card--form">
+      <h2>Neuen Benutzer erstellen</h2>
+      {% if form.errors %}
+        <div class="flash danger">
+          Bitte überprüfe die Eingaben. Nur Benutzername, Vorname, Nachname, Passwort und Rolle sind Pflichtfelder.
+        </div>
+      {% endif %}
+      <form method="post">
+        {{ form.hidden_tag() }}
+
+        <label for="{{ form.username.id }}">{{ form.username.label }}</label>
+        {{ form.username(id=form.username.id) }}
+
+        <label for="{{ form.first_name.id }}">{{ form.first_name.label }}</label>
+        {{ form.first_name(id=form.first_name.id) }}
+
+        <label for="{{ form.last_name.id }}">{{ form.last_name.label }}</label>
+        {{ form.last_name(id=form.last_name.id) }}
+
+        <label for="{{ form.email.id }}">{{ form.email.label }} <span style="font-weight:400; font-size:0.9rem; color:rgba(31,41,51,0.65);">(optional)</span></label>
+        {{ form.email(id=form.email.id, placeholder='optional') }}
+
+        <label for="{{ form.mobile_number.id }}">{{ form.mobile_number.label }} <span style="font-weight:400; font-size:0.9rem; color:rgba(31,41,51,0.65);">(optional)</span></label>
+        {{ form.mobile_number(id=form.mobile_number.id, placeholder='optional') }}
+
+        <label for="{{ form.password.id }}">{{ form.password.label }}</label>
+        <div class="password-field">
+          {{ form.password(id=form.password.id) }}
+          <button type="button" class="generate-button" data-generate-password>Passwort generieren</button>
+          <button type="button" class="toggle-button" data-toggle-password>Sichtbar</button>
+        </div>
+
+        <label for="{{ form.role_id.id }}">{{ form.role_id.label }}</label>
+        {{ form.role_id(id=form.role_id.id) }}
+
+        {{ form.submit() }}
+      </form>
+    </section>
+
+    <section class="admin-card admin-card--wide">
+      <h2>Bestehende Benutzer</h2>
+      {% if users %}
+        <table class="user-table">
+          <thead>
+            <tr>
+              <th>Benutzername</th>
+              <th>Vorname</th>
+              <th>Nachname</th>
+              <th>E-Mail</th>
+              <th>Mobil</th>
+              <th>Rolle</th>
+              <th>Aktionen</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for user in users %}
+              <tr>
+                <td>{{ user.username }}</td>
+                <td>{{ user.first_name }}</td>
+                <td>{{ user.last_name }}</td>
+                <td>{{ user.email or '—' }}</td>
+                <td>{{ user.mobile_number or '—' }}</td>
+                <td>{{ user.role.name }}</td>
+                <td>
+                  <a class="edit-button" href="{{ url_for('main.admin_edit_user', user_id=user.id) }}">Bearbeiten</a>
+                  {% if user.id != current_user.id %}
+                    <form
+                      method="post"
+                      action="{{ url_for('main.admin_delete_user', user_id=user.id) }}"
+                      style="display:inline"
+                    >
+                      {{ delete_form.hidden_tag() }}
+                      {{ delete_form.user_id(value=user.id) }}
+                      {{ delete_form.submit(class_='delete-button', value='Löschen') }}
+                    </form>
+                  {% else %}
+                    <span class="self-badge">eigener Account</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p>Noch keine Benutzer vorhanden.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const generateButton = document.querySelector('[data-generate-password]');
+      const toggleButton = document.querySelector('[data-toggle-password]');
+      const input = document.getElementById('{{ form.password.id }}');
+      if (!generateButton || !toggleButton || !input) return;
+      const upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      const lower = 'abcdefghijklmnopqrstuvwxyz';
+      const digits = '0123456789';
+      const specials = '-_!+';
+      const all = upper + lower + digits + specials;
+
+      function pick(source) {
+        return source.charAt(Math.floor(Math.random() * source.length));
+      }
+
+      function shuffle(value) {
+        return value
+          .split('')
+          .sort(() => Math.random() - 0.5)
+          .join('');
+      }
+
+      function generatePassword() {
+        const length = 12;
+        let password = pick(upper) + pick(lower) + pick(digits) + pick(specials);
+
+        while (password.length < length) {
+          password += pick(all);
+        }
+
+        password = shuffle(password);
+        input.value = password;
+        input.focus();
+      }
+
+      function togglePassword() {
+        if (input.type === 'password') {
+          input.type = 'text';
+          toggleButton.textContent = 'Verbergen';
+        } else {
+          input.type = 'password';
+          toggleButton.textContent = 'Sichtbar';
+        }
+      }
+
+      generateButton.addEventListener('click', generatePassword);
+      toggleButton.addEventListener('click', togglePassword);
+    })();
+  </script>
+{% endblock %}

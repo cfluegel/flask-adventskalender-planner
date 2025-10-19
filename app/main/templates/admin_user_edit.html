@@ -1,0 +1,144 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <style>
+    .edit-wrapper {
+      max-width: 640px;
+      margin: 0 auto;
+    }
+
+    .edit-card {
+      background: rgba(255, 255, 255, 0.7);
+      border-radius: 12px;
+      border: 1px solid rgba(47, 82, 51, 0.2);
+      padding: 1.75rem;
+      width: min(100%, 520px);
+    }
+
+    .field-group {
+      display: grid;
+      gap: 1rem;
+    }
+
+    .form-field {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .error-list {
+      margin: 0.35rem 0 0;
+      padding-left: 1.2rem;
+      color: var(--red);
+      font-size: 0.85rem;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .back-link {
+      display: inline-block;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      border: 1px solid rgba(47, 82, 51, 0.35);
+      background: rgba(47, 82, 51, 0.12);
+      color: var(--green);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .back-link:hover {
+      background: rgba(47, 82, 51, 0.2);
+    }
+  </style>
+
+  <div class="edit-wrapper">
+    <div class="edit-card">
+      <h1>Benutzer bearbeiten</h1>
+      <p>Aktualisiere die Daten von <strong>{{ user.get_full_name() }}</strong>.</p>
+
+      <form method="post" class="field-group">
+        {{ form.hidden_tag() }}
+
+        <div class="form-field">
+          <label for="{{ form.username.id }}">{{ form.username.label }}</label>
+          {{ form.username(id=form.username.id) }}
+          {% if form.username.errors %}
+            <ul class="error-list">
+              {% for error in form.username.errors %}
+                <li>{{ error }}</li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+
+        <div class="form-field">
+          <label for="{{ form.first_name.id }}">{{ form.first_name.label }}</label>
+          {{ form.first_name(id=form.first_name.id) }}
+          {% if form.first_name.errors %}
+            <ul class="error-list">
+              {% for error in form.first_name.errors %}
+                <li>{{ error }}</li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+
+        <div class="form-field">
+          <label for="{{ form.last_name.id }}">{{ form.last_name.label }}</label>
+          {{ form.last_name(id=form.last_name.id) }}
+          {% if form.last_name.errors %}
+            <ul class="error-list">
+              {% for error in form.last_name.errors %}
+                <li>{{ error }}</li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+
+        <div class="form-field">
+          <label for="{{ form.email.id }}">{{ form.email.label }} <span style="font-weight:400; font-size:0.9rem; color:rgba(31,41,51,0.65);">(optional)</span></label>
+          {{ form.email(id=form.email.id, placeholder='optional') }}
+          {% if form.email.errors %}
+            <ul class="error-list">
+              {% for error in form.email.errors %}
+                <li>{{ error }}</li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+
+        <div class="form-field">
+          <label for="{{ form.mobile_number.id }}">{{ form.mobile_number.label }} <span style="font-weight:400; font-size:0.9rem; color:rgba(31,41,51,0.65);">(optional)</span></label>
+          {{ form.mobile_number(id=form.mobile_number.id, placeholder='optional') }}
+          {% if form.mobile_number.errors %}
+            <ul class="error-list">
+              {% for error in form.mobile_number.errors %}
+                <li>{{ error }}</li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+
+        <div class="form-field">
+          <label for="{{ form.role_id.id }}">{{ form.role_id.label }}</label>
+          {{ form.role_id(id=form.role_id.id) }}
+          {% if form.role_id.errors %}
+            <ul class="error-list">
+              {% for error in form.role_id.errors %}
+                <li>{{ error }}</li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+
+        <div class="form-actions">
+          {{ form.submit() }}
+          <a class="back-link" href="{{ url_for('main.admin_users') }}">Abbrechen</a>
+        </div>
+      </form>
+    </div>
+  </div>
+{% endblock %}

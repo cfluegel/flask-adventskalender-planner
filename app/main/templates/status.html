@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block content %}
+  <style>
+    .status-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+    }
+
+    .phase-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1.25rem;
+      margin-top: 2rem;
+    }
+
+    .phase-item {
+      background: rgba(255, 255, 255, 0.65);
+      border-radius: 12px;
+      border: 1px solid rgba(47, 82, 51, 0.2);
+      padding: 1.5rem;
+      position: relative;
+    }
+
+    .phase-item.current {
+      border-color: rgba(140, 28, 19, 0.35);
+      box-shadow: 0 12px 24px rgba(140, 28, 19, 0.12);
+    }
+
+    .phase-flag {
+      position: absolute;
+      top: -12px;
+      left: 16px;
+      background: var(--red);
+      color: var(--white);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .phase-item h2 {
+      margin: 0 0 0.35rem;
+      color: var(--green);
+    }
+
+    .phase-duration {
+      font-weight: 600;
+      margin-bottom: 0.75rem;
+      color: rgba(31, 41, 51, 0.75);
+    }
+  </style>
+
+  <div class="status-header">
+    <div>
+      <h1>Phasenübersicht</h1>
+      <p>So organisieren wir unseren Adventskalender – von der Planung bis zum Auspacken.</p>
+    </div>
+    <span class="phase-badge">Aktuelle Phase: {{ current_phase }}</span>
+  </div>
+
+  <div class="phase-list">
+    {% for phase in phases %}
+      <div class="phase-item {{ 'current' if phase['name'] == current_phase }}">
+        {% if phase['name'] == current_phase %}
+          <span class="phase-flag">Jetzt</span>
+        {% endif %}
+        <h2>{{ phase['name'] }}</h2>
+        <div class="phase-duration">{{ phase['starts'] }} – {{ phase['ends'] }}</div>
+        <p>{{ phase['description'] }}</p>
+      </div>
+    {% endfor %}
+  </div>
+{% endblock %}
