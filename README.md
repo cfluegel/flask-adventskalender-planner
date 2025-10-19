@@ -1,57 +1,76 @@
 # Advent Kalender Planner
 
-## Hintergrund
+Planungswerkzeug für einen gemeinschaftlichen Adventskalender: 24 Teilnehmende übernehmen jeweils einen Dezember-Tag und bereiten Geschenke vor. Die Anwendung bildet den organisatorischen Ablauf ab und unterstützt das Orga-Team bei der Koordination.
 
-Jedes Jahr suchen wir uns Mitstreiter um einen schönen Adventskalender zu erstellen. Es werden 24 Personen gesucht und diese Personen bekommen jeweils einen Tag von dem Adventskalender. Jeder überlegt sich eine lustige oder interessante Idee für das persönliche Geschenk und beginnt mit den Vorbereitungen 24 Stück davon zu erstellen. Jede Idee ist sehr persönlich und es gibt nur die Vorgabe nicht zu viel Geld aufzuwenden. Ein festes Budget gibt es nicht, aber in der Vergangenheit hat sich ein gedachtes Limit von ca. 5 bis 10 Euro herauskristalisiert. Keiner der Teilnehmer kennt die Zahlen der anderen Teilnehmer.
+## Projektüberblick
 
-### Phasen
+- **Technologie**: Flask (Blueprint-Struktur), SQLAlchemy, Flask-Migrate, Flask-Login, Flask-WTF.
+- **Datenbank**: SQLite (Standard). Passwörter werden als SHA256-Hash gespeichert.
+- **Standarddaten**: Beim ersten Start wird ein `admin`-Account (Passwort `admin`) angelegt, Rollen („Admin“, „Benutzer“) werden erstellt und Adventstage für die Planungsphase generiert.
 
-Die Erstellung eines Kalenders ist in verschiedene Phasen unterteilt.
+## Funktionsumfang
 
-Planungsphase -> Umsetzungsphase -> Verteilung -> Auspacken
+- **Öffentliche Startseite** mit Jahresübersicht aller Adventstage (Status "frei" oder "verplant") samt Phasen-Badge.
+- **Status-Seite** mit Zeitstrahl der vier Projektphasen (Planung, Umsetzung, Verteilung, Auspacken).
+- **Benutzerkonto & Login**
+  - Login/Logout, Profilseite mit eigenen Stammdaten und zugewiesenen Tagen.
+  - E-Mail und Mobilnummer sind optional; Passwörter werden bei der Anlage oder Änderung gehasht.
+- **Administrator-Funktionen**
+  - Dashboard zur Phasensteuerung und Anlage der Adventstage für kommende Jahre.
+  - Benutzerverwaltung mit Übersicht, Passwort-Generator, Sichtbarkeitstoggle, optionalen Kontaktdaten und Bearbeiten-/Löschen-Aktionen (Schutz eigener und letzter Admin-Accounts).
+  - Kalenderübersicht pro Jahr mit farbigen Stati, Jahr-Navigation und Formularen zum Zuweisen/Freigeben von Tagen (Standard-Admin ist nicht zuweisbar).
 
-#### Planungsphase
+## Projektstruktur
 
-Meist startet diese Phase Anfang September, vielleicht bereits im August. In dieser Phase werden die Teilnehmer gesucht und auf die Tage 1 Dezember bis 24 Dezember verteilt. Die Planer (Administratoren) können ebenfalls einen Tag übernehmen.
+```
+app/
+  __init__.py          # App-Factory, Initialdaten
+  extensions.py        # db, migrate, login_manager
+  initial_data.py      # Seed-Logik (Rollen, Admin, Adventstage, Phase)
+  models.py            # Role, User, AdventDay, AppSetting
+  main/                # Routes, Forms, Templates, Static Assets
+migrations/            # Alembic Umgebung & Versionen
+run.py                 # Flask Entry Point
+config.py              # Config-Klassen (Dev/Prod/Test)
+requirements.txt       # Python-Abhängigkeiten
+```
 
-#### Umsetzungsphase
+## Installation & Setup
 
-In dieser Phase baut, bastelt, kocht, backt oder erstellt 24 gleiche Dinge, damit diese in der späteren Phase (Verteilung) in die Kalender eines jeden Teilnehmers verteilt werden können.
+1. **Abhängigkeiten installieren**
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-#### Verteilung
+2. **Migrationen anwenden** (legt Tabellen inkl. optionaler E-Mail-Spalte an)
+   ```bash
+   FLASK_APP=run.py flask db upgrade
+   ```
 
-In dieser Phase wird von dem Planer (Administator) oder den Planern (Administratoren) die 24 Dinge eines jeden Teilnehmers zu einem Kalender für jeden der 24 Teilnehmer zusammengestellt.
+3. **Anwendung starten**
+   ```bash
+   FLASK_APP=run.py flask run
+   ```
+   Standard-Port ist `127.0.0.1:5000`.
 
-#### Auspacken
+4. **Login**
+   - Benutzername: `admin`
+   - Passwort: `admin`
 
-In dieser Phase wird, wie es bei einem Adventskalender der Fall ist, Tag für Tag die Überraschungen der Teilnehmer ausgepackt. Einige posten die Tage dann auf Instagram.
+Beim ersten Start werden Adventstage automatisch für das laufende Jahr angelegt (ab 18. Dezember für das Folgejahr). Zusätzliche Jahre können im Admin-Dashboard erzeugt werden.
 
-## Softwareentwicklung
+## Wichtige Hinweise für die Entwicklung
 
-Die KI unterstütze Entwicklung ist in mehren Phasen unterteilt, aber am Ende soll eine Flask-basierte Webseite herauskommen.
+- **Optionale Felder**: E-Mail & Mobilnummer können leer bleiben; Uniqueness-Checks greifen nur bei vergebenen Werten.
+- **Jahreslogik**: Adventstage werden pro Jahr verwaltet, Navigation in `/admin/kalender/` erlaubt Wechsel zwischen vorhandenen Jahren.
+- **Seed-Logik**: `ensure_initial_data()` läuft bei App-Start, prüft Tabellen und legt fehlende Standarddaten nach.
+- **Passwortgenerator**: In der Benutzerverwaltung steht ein 12-stelliges Zufallspasswort (Groß-/Kleinbuchstaben, Ziffern, `-_!+`) zur Verfügung; Anzeige kann umgeschaltet werden.
+- **Tests**: Derzeit keine automatisierten Tests vorhanden.
 
-### Erste Phase
+## Ausblick / ToDo-Ideen
 
-- In der Initialisierung soll es einen Standardbenutzer (admin) mit dem Kennwort (admin) in der Datenbank (sqlite) geben.
-- Erstelle eine sinnvolle Datenbankstruktur
-  - Benutzer und Rollenverwaltung ermöglichen.
-    - Am Anfang soll nur zwischen Admin und Benutzer unterschieden werden.
-    - Benutzerinformationen sind zunächst:
-      - Benutzername
-      - Name
-      - Vorname
-      - E-Mail
-      - Handynummer (Mobil)
-      - Passwort (SHA256 Hash)
-  - Tabelle für die Adventskalendertage aus einem einer eindeutigen ID, Datumsfeld, Verweis auf den Teilnehmer (egal ob Planer oder Teilnehmer)
-    - Für die Initialisierung dürfen die Verweise zu den Teilnehmer auch NULL enthalten. Das zeigt an das dort noch kein Teilnehmer gefunden wurde
-  - Nutze flask-migration um später weitere Anpassungen an der Datenbankstruktur vornehmen zu können
-- Erstelle eine Status Seite auf der die aktuelle Phase in Form eines Phasenplanes damit alle beteilgten den derzeitigen Stand sehen können
-- Für die erste Phase (Planungsphase) soll auf der Index Seite eine Übersicht für alle Tage zu sehen sein. Wenn ein Tag vergeben ist dann soll es "verplant" und ansonsten "frei" dargestellt werden (Geheim)
-- Navigationsleiste soll folgende Punkte haben:
-  - Home (Index) - linksbündig
-  - Status (Phasenübersicht) - linksbündig
-  - Benutzername (Profilseite) - rechtsbündig
-  - Login (Anmeldeseite) - rechtsbündig
-    - Ist man angemeldet soll stattdessen Logout zu sehen sein. Das führt dann zu einem abmelden des aktuellen Benutzers
-- Farblich soll es sich um die Farben Rot, Grün und Weiß drehen. Gedeckte Farben. 
+- Erweiterte Rollen (z. B. Mitorganisierende vs. Teilnehmende).
+- Benachrichtigungen oder Exportfunktionen.
+- Öffentliche Darstellung einzelner Tage nach Start der Auspackphase.
+
+Feedback und Pull Requests sind willkommen.
