@@ -166,6 +166,7 @@
               <th>E-Mail</th>
               <th>Mobil</th>
               <th>Rolle</th>
+              <th>Erstellt von</th>
               <th>Aktionen</th>
             </tr>
           </thead>
@@ -178,6 +179,7 @@
                 <td>{{ user.email or '—' }}</td>
                 <td>{{ user.mobile_number or '—' }}</td>
                 <td>{{ user.role.name }}</td>
+                <td>{{ user.created_by.username if user.created_by else '—' }}</td>
                 <td>
                   <a class="edit-button" href="{{ url_for('main.admin_edit_user', user_id=user.id) }}">Bearbeiten</a>
                   {% if user.id != current_user.id %}

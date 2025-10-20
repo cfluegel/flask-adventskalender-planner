@@ -28,8 +28,19 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(255), unique=True, nullable=True)
     mobile_number = db.Column(db.String(32), nullable=True)
     password_hash = db.Column(db.String(64), nullable=False)
+    created_by_id = db.Column(
+        db.Integer,
+        db.ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
     role_id = db.Column(db.Integer, db.ForeignKey("roles.id"), nullable=False)
 
+    created_by = db.relationship(
+        "User",
+        foreign_keys=[created_by_id],
+        remote_side=[id],
+        backref="created_users",
+    )
     role = db.relationship("Role", back_populates="users")
     advent_days = db.relationship(
         "AdventDay",

@@ -4,6 +4,7 @@ from datetime import date
 
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
+from sqlalchemy.orm import joinedload
 
 from . import main_bp
 from .forms import (
@@ -244,6 +245,7 @@ def admin_users():
                     last_name=form.last_name.data,
                     email=email_value or None,
                     mobile_number=mobile_value or None,
+                    created_by=current_user if current_user.is_authenticated else None,
                     role=role,
                 )
                 new_user.set_password(form.password.data)
@@ -252,7 +254,14 @@ def admin_users():
                 flash(f"Benutzer {new_user.username} wurde erstellt.", "success")
                 return redirect(url_for("main.admin_users"))
 
-    users = User.query.order_by(User.username).all()
+    users = (
+        User.query.options(
+            joinedload(User.role),
+            joinedload(User.created_by),
+        )
+        .order_by(User.username)
+        .all()
+    )
     delete_form = UserDeleteForm()
 
     return render_template(
