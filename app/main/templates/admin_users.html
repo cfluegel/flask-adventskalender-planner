@@ -119,20 +119,20 @@
       <h2>Neuen Benutzer erstellen</h2>
       {% if form.errors %}
         <div class="flash danger">
-          Bitte überprüfe die Eingaben. Nur Benutzername, Vorname, Nachname, Passwort und Rolle sind Pflichtfelder.
+          Bitte überprüfe die Eingaben. Vorname, Nachname, Passwort und Rolle sind Pflichtfelder.
         </div>
       {% endif %}
       <form method="post">
         {{ form.hidden_tag() }}
-
-        <label for="{{ form.username.id }}">{{ form.username.label }}</label>
-        {{ form.username(id=form.username.id) }}
 
         <label for="{{ form.first_name.id }}">{{ form.first_name.label }}</label>
         {{ form.first_name(id=form.first_name.id) }}
 
         <label for="{{ form.last_name.id }}">{{ form.last_name.label }}</label>
         {{ form.last_name(id=form.last_name.id) }}
+
+        <label for="{{ form.username.id }}">{{ form.username.label }} <span style="font-weight:400; font-size:0.9rem; color:rgba(31,41,51,0.65);">(optional)</span></label>
+        {{ form.username(id=form.username.id, placeholder='optional') }}
 
         <label for="{{ form.email.id }}">{{ form.email.label }} <span style="font-weight:400; font-size:0.9rem; color:rgba(31,41,51,0.65);">(optional)</span></label>
         {{ form.email(id=form.email.id, placeholder='optional') }}
@@ -183,12 +183,12 @@
                 <td>
                   <a class="edit-button" href="{{ url_for('main.admin_edit_user', user_id=user.id) }}">Bearbeiten</a>
                   {% if user.id != current_user.id %}
-                    <form
-                      method="post"
-                      action="{{ url_for('main.admin_delete_user', user_id=user.id) }}"
-                      style="display:inline"
-                    >
-                      {{ delete_form.hidden_tag() }}
+                  <form
+                    method="post"
+                    action="{{ url_for('main.admin_delete_user', user_id=user.id) }}"
+                    style="display:inline"
+                  >
+                      {{ delete_form.csrf_token }}
                       {{ delete_form.user_id(value=user.id) }}
                       {{ delete_form.submit(class_='delete-button', value='Löschen') }}
                     </form>

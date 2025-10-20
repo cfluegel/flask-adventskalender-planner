@@ -113,6 +113,66 @@ def test_create_standard_user_records_details(app, client):
         assert user.created_by.username == "admin"
 
 
+def test_auto_generates_username_from_names(app, client):
+    login_admin(client)
+
+    with app.app_context():
+        role = Role.query.filter_by(name="Benutzer").first()
+        assert role is not None
+
+    response = client.post(
+        "/admin/benutzer",
+        data={
+            "username": "",
+            "first_name": "Franz",
+            "last_name": "Müller",
+            "email": "",
+            "mobile_number": "",
+            "password": "Secret12!",
+            "role_id": str(role.id),
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+
+    with app.app_context():
+        user = User.query.filter_by(first_name="Franz", last_name="Müller").first()
+        assert user is not None
+        assert user.username == "fmueller"
+
+
+def test_auto_generated_username_handles_duplicates(app, client):
+    login_admin(client)
+
+    with app.app_context():
+        role = Role.query.filter_by(name="Benutzer").first()
+        assert role is not None
+        role_id = role.id
+
+    for _ in range(2):
+        response = client.post(
+            "/admin/benutzer",
+            data={
+                "username": "",
+                "first_name": "Fiona",
+                "last_name": "Müller",
+                "email": "",
+                "mobile_number": "",
+                "password": "Secret12!",
+                "role_id": str(role_id),
+            },
+            follow_redirects=True,
+        )
+        assert response.status_code == 200
+
+    with app.app_context():
+        usernames = {
+            user.username
+            for user in User.query.filter(User.first_name == "Fiona", User.last_name == "Müller").all()
+        }
+        assert usernames == {"fmueller", "fmueller2"}
+
+
 def test_assign_day_to_participant(app, client):
     login_admin(client)
 
@@ -158,3 +218,193 @@ def test_assign_day_to_participant(app, client):
         updated_day = AdventDay.query.get(day_id)
         assert updated_day is not None
         assert updated_day.participant_id == participant_id
+
+
+def test_edit_user_can_update_password(app, client):
+    login_admin(client)
+
+    with app.app_context():
+        role = Role.query.filter_by(name="Benutzer").first()
+        assert role is not None
+        role_id = role.id
+
+    username = "change.me"
+    client.post(
+        "/admin/benutzer",
+        data={
+            "username": username,
+            "first_name": "Change",
+            "last_name": "Me",
+            "email": "",
+            "mobile_number": "",
+            "password": "Initial1!",
+            "role_id": str(role_id),
+        },
+        follow_redirects=True,
+    )
+
+    with app.app_context():
+        user = User.query.filter_by(username=username).first()
+        assert user is not None
+        user_id = user.id
+        assert user.check_password("Initial1!")
+
+    new_password = "UpdatedPass2!"
+    response = client.post(
+        f"/admin/benutzer/{user_id}/bearbeiten",
+        data={
+            "username": username,
+            "first_name": "Change",
+            "last_name": "Me",
+            "email": "",
+            "mobile_number": "",
+            "password": new_password,
+            "role_id": str(role_id),
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+
+    with app.app_context():
+        updated_user = User.query.get(user_id)
+        assert updated_user is not None
+        assert updated_user.check_password(new_password)
+
+
+def test_edit_user_without_password_keeps_existing(app, client):
+    login_admin(client)
+
+    with app.app_context():
+        role = Role.query.filter_by(name="Benutzer").first()
+        assert role is not None
+        role_id = role.id
+
+    username = "keep.password"
+    initial_password = "KeepMe1!"
+    client.post(
+        "/admin/benutzer",
+        data={
+            "username": username,
+            "first_name": "Keep",
+            "last_name": "Password",
+            "email": "",
+            "mobile_number": "",
+            "password": initial_password,
+            "role_id": str(role_id),
+        },
+        follow_redirects=True,
+    )
+
+    with app.app_context():
+        user = User.query.filter_by(username=username).first()
+        assert user is not None
+        user_id = user.id
+        assert user.check_password(initial_password)
+
+    response = client.post(
+        f"/admin/benutzer/{user_id}/bearbeiten",
+        data={
+            "username": username,
+            "first_name": "Keep",
+            "last_name": "Password",
+            "email": "",
+            "mobile_number": "",
+            "password": "",
+            "role_id": str(role_id),
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+
+    with app.app_context():
+        unchanged_user = User.query.get(user_id)
+        assert unchanged_user is not None
+        assert unchanged_user.check_password(initial_password)
+
+
+def test_edit_user_updates_names(app, client):
+    login_admin(client)
+
+    with app.app_context():
+        role = Role.query.filter_by(name="Benutzer").first()
+        assert role is not None
+        role_id = role.id
+
+    username = "rename.me"
+    client.post(
+        "/admin/benutzer",
+        data={
+            "username": username,
+            "first_name": "Original",
+            "last_name": "Name",
+            "email": "",
+            "mobile_number": "",
+            "password": "ChangeIt2!",
+            "role_id": str(role_id),
+        },
+        follow_redirects=True,
+    )
+
+    with app.app_context():
+        user = User.query.filter_by(username=username).first()
+        assert user is not None
+        user_id = user.id
+
+    response = client.post(
+        f"/admin/benutzer/{user_id}/bearbeiten",
+        data={
+            "username": username,
+            "first_name": "Geändert",
+            "last_name": "Nachname",
+            "email": "",
+            "mobile_number": "",
+            "password": "",
+            "role_id": str(role_id),
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+
+    with app.app_context():
+        updated_user = User.query.get(user_id)
+        assert updated_user is not None
+        assert updated_user.first_name == "Geändert"
+        assert updated_user.last_name == "Nachname"
+
+
+def test_admin_can_delete_user(app, client):
+    login_admin(client)
+
+    with app.app_context():
+        role = Role.query.filter_by(name="Benutzer").first()
+        assert role is not None
+
+    response = client.post(
+        "/admin/benutzer",
+        data={
+            "username": "",
+            "first_name": "Lena",
+            "last_name": "Loesch",
+            "email": "",
+            "mobile_number": "",
+            "password": "DeleteMe3!",
+            "role_id": str(role.id),
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+
+    with app.app_context():
+        user = User.query.filter_by(first_name="Lena", last_name="Loesch").first()
+        assert user is not None
+        user_id = user.id
+
+    response = client.post(
+        f"/admin/benutzer/{user_id}/loeschen",
+        data={"user_id": str(user_id), "submit": "Löschen"},
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+
+    with app.app_context():
+        assert User.query.get(user_id) is None

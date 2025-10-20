@@ -38,6 +38,29 @@
       align-items: center;
     }
 
+    .password-field {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      gap: 0.75rem;
+      align-items: center;
+    }
+
+    .generate-button,
+    .toggle-button {
+      padding: 0.6rem 0.9rem;
+      border-radius: 8px;
+      border: 1px solid rgba(47, 82, 51, 0.35);
+      background: rgba(47, 82, 51, 0.12);
+      color: var(--green);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .generate-button:hover,
+    .toggle-button:hover {
+      background: rgba(47, 82, 51, 0.2);
+    }
+
     .back-link {
       display: inline-block;
       padding: 0.5rem 1rem;
@@ -123,6 +146,22 @@
         </div>
 
         <div class="form-field">
+          <label for="{{ form.password.id }}">{{ form.password.label }} <span style="font-weight:400; font-size:0.9rem; color:rgba(31,41,51,0.65);">(optional)</span></label>
+          <div class="password-field">
+            {{ form.password(id=form.password.id, placeholder='leer lassen, um unverändert zu lassen') }}
+            <button type="button" class="generate-button" data-edit-generate-password>Passwort generieren</button>
+            <button type="button" class="toggle-button" data-edit-toggle-password>Sichtbar</button>
+          </div>
+          {% if form.password.errors %}
+            <ul class="error-list">
+              {% for error in form.password.errors %}
+                <li>{{ error }}</li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+
+        <div class="form-field">
           <label for="{{ form.role_id.id }}">{{ form.role_id.label }}</label>
           {{ form.role_id(id=form.role_id.id) }}
           {% if form.role_id.errors %}
@@ -141,4 +180,46 @@
       </form>
     </div>
   </div>
+
+  <script>
+    (function () {
+      const generateButton = document.querySelector('[data-edit-generate-password]');
+      const toggleButton = document.querySelector('[data-edit-toggle-password]');
+      const input = document.getElementById('{{ form.password.id }}');
+      if (!generateButton || !toggleButton || !input) {
+        return;
+      }
+
+      const upper = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      const lower = 'abcdefghijklmnopqrstuvwxyz';
+      const digits = '0123456789';
+      const specials = '-_!+';
+      const all = upper + lower + digits + specials;
+
+      const pick = (source) => source[Math.floor(Math.random() * source.length)];
+
+      generateButton.addEventListener('click', () => {
+        const length = 12;
+        let password = [
+          pick(upper),
+          pick(lower),
+          pick(digits),
+          pick(specials),
+        ];
+        while (password.length < length) {
+          password.push(pick(all));
+        }
+        password = password.sort(() => Math.random() - 0.5).join('');
+        input.value = password;
+        input.type = 'text';
+        toggleButton.textContent = 'Verbergen';
+      });
+
+      toggleButton.addEventListener('click', () => {
+        const isPassword = input.type === 'password';
+        input.type = isPassword ? 'text' : 'password';
+        toggleButton.textContent = isPassword ? 'Verbergen' : 'Sichtbar';
+      });
+    })();
+  </script>
 {% endblock %}

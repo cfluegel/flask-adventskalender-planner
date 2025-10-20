@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 from datetime import date
+import re
+import unicodedata
 
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
@@ -84,6 +86,32 @@ def _next_year_to_initialize(years: list[int]) -> int:
     if years:
         return max(years) + 1
     return date.today().year
+
+
+def _normalize_for_username(value: str) -> str:
+    sanitized = (value or "").strip().lower()
+    sanitized = (
+        sanitized.replace("ä", "ae")
+        .replace("ö", "oe")
+        .replace("ü", "ue")
+        .replace("ß", "ss")
+    )
+    normalized = unicodedata.normalize("NFKD", sanitized)
+    ascii_only = normalized.encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"[^a-z0-9]", "", ascii_only)
+
+
+def _generate_unique_username(first_name: str, last_name: str) -> str:
+    base_first = _normalize_for_username(first_name)[:1]
+    base_last = _normalize_for_username(last_name)
+    base = (base_first + base_last) or "user"
+
+    candidate = base
+    suffix = 2
+    while User.query.filter_by(username=candidate).first():
+        candidate = f"{base}{suffix}"
+        suffix += 1
+    return candidate
 
 
 @main_bp.app_context_processor
@@ -225,12 +253,21 @@ def admin_users():
             form.role_id.data = default_role.id
 
     if form.validate_on_submit():
+        username_value = (form.username.data or "").strip()
+        first_name_value = form.first_name.data.strip()
+        last_name_value = form.last_name.data.strip()
         email_value = (form.email.data or "").strip()
         mobile_value = (form.mobile_number.data or "").strip()
+
+        form.username.data = username_value
+        form.first_name.data = first_name_value
+        form.last_name.data = last_name_value
         form.email.data = email_value
         form.mobile_number.data = mobile_value
 
-        if User.query.filter_by(username=form.username.data).first():
+        provided_username = bool(username_value)
+
+        if provided_username and User.query.filter_by(username=username_value).first():
             flash("Benutzername ist bereits vergeben.", "danger")
         elif email_value and User.query.filter_by(email=email_value).first():
             flash("E-Mail ist bereits vergeben.", "danger")
@@ -239,10 +276,13 @@ def admin_users():
             if role is None:
                 flash("Ausgewählte Rolle existiert nicht.", "danger")
             else:
+                if not username_value:
+                    username_value = _generate_unique_username(first_name_value, last_name_value)
+
                 new_user = User(
-                    username=form.username.data,
-                    first_name=form.first_name.data,
-                    last_name=form.last_name.data,
+                    username=username_value,
+                    first_name=first_name_value,
+                    last_name=last_name_value,
                     email=email_value or None,
                     mobile_number=mobile_value or None,
                     created_by=current_user if current_user.is_authenticated else None,
@@ -343,6 +383,9 @@ def admin_edit_user(user_id: int):
                     user.email = email_value or None
                     user.mobile_number = mobile_value or None
                     user.role = role
+                    password_value = form.password.data or ""
+                    if password_value.strip():
+                        user.set_password(password_value)
 
                     db.session.commit()
                     flash("Benutzerdaten wurden aktualisiert.", "success")

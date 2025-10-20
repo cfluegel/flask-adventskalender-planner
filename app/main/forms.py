@@ -19,7 +19,7 @@ class CreateNextYearForm(FlaskForm):
 
 
 class UserCreateForm(FlaskForm):
-    username = StringField("Benutzername", validators=[DataRequired(), Length(min=3, max=80)])
+    username = StringField("Benutzername", validators=[Optional(), Length(min=2, max=80)])
     first_name = StringField("Vorname", validators=[DataRequired(), Length(max=120)])
     last_name = StringField("Nachname", validators=[DataRequired(), Length(max=120)])
     email = StringField("E-Mail", validators=[Optional(), Email(), Length(max=255)])
@@ -35,6 +35,7 @@ class UserEditForm(FlaskForm):
     last_name = StringField("Nachname", validators=[DataRequired(), Length(max=120)])
     email = StringField("E-Mail", validators=[Optional(), Email(), Length(max=255)])
     mobile_number = StringField("Handynummer", validators=[Optional(), Length(max=32)])
+    password = PasswordField("Neues Passwort", validators=[Optional(), Length(min=6)])
     role_id = SelectField("Rolle", coerce=int, validators=[DataRequired()])
     submit = SubmitField("Änderungen speichern")
 
