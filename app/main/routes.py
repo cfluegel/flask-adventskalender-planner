@@ -4,6 +4,8 @@ from datetime import date
 import re
 import unicodedata
 
+from sqlalchemy import func
+
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required, login_user, logout_user
 from sqlalchemy.orm import joinedload
@@ -446,6 +448,13 @@ def admin_calendar(year: int | None = None):
             unassign_form.day_id.data = day.id
             unassign_forms[day.id] = unassign_form
 
+    assignment_counts = dict(
+        db.session.query(AdventDay.participant_id, func.count())
+        .filter(AdventDay.participant_id.isnot(None))
+        .group_by(AdventDay.participant_id)
+        .all()
+    )
+
     return render_template(
         "admin_calendar.html",
         years=years,
@@ -453,6 +462,7 @@ def admin_calendar(year: int | None = None):
         advent_days=advent_days,
         assign_forms=assign_forms,
         unassign_forms=unassign_forms,
+        assignment_counts=assignment_counts,
     )
 
 

@@ -408,3 +408,11 @@ def test_admin_can_delete_user(app, client):
 
     with app.app_context():
         assert User.query.get(user_id) is None
+
+
+def test_admin_calendar_contains_assignment_warning(app, client):
+    login_admin(client)
+    response = client.get("/admin/kalender", follow_redirects=True)
+    assert response.status_code == 200
+    html = response.get_data(as_text=True)
+    assert "ist bereits einem anderen Tag zugewiesen" in html

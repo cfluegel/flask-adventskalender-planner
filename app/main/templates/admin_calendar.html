@@ -151,6 +151,8 @@
                       method="post"
                       action="{{ url_for('main.admin_assign_day', year=selected_year, day_id=day.id) }}"
                       class="assign-form"
+                      data-current-user-id="{{ day.participant_id or '' }}"
+                      data-day-number="{{ day.day_number }}"
                     >
                       {{ assign_form.hidden_tag() }}
                       {{ assign_form.day_id() }}
@@ -182,4 +184,32 @@
   {% else %}
     <p>Noch keine Kalenderjahre vorhanden. Lege zuerst ein Jahr im Admin-Bereich an.</p>
   {% endif %}
+
+  <script>
+    (function () {
+      const assignedCounts = {{ assignment_counts | tojson }};
+      const forms = document.querySelectorAll('.assign-form');
+      forms.forEach((form) => {
+        form.addEventListener('submit', (event) => {
+          const select = form.querySelector('select');
+          if (!select) {
+            return;
+          }
+          const selectedValue = select.value;
+          if (!selectedValue) {
+            return;
+          }
+          const currentUserId = form.dataset.currentUserId || "";
+          const assignmentCount = assignedCounts[selectedValue] || assignedCounts[Number(selectedValue)] || 0;
+          if (selectedValue !== currentUserId && assignmentCount > 0) {
+            const label = select.options[select.selectedIndex].textContent.trim();
+            const message = `${label} ist bereits einem anderen Tag zugewiesen. Soll der zusätzliche Tag wirklich eingetragen werden?`;
+            if (!window.confirm(message)) {
+              event.preventDefault();
+            }
+          }
+        });
+      });
+    })();
+  </script>
 {% endblock %}
