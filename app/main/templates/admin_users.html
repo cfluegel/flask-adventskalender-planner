@@ -84,6 +84,24 @@
       background: rgba(47, 82, 51, 0.2);
     }
 
+    .checkbox-field {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin: 0.3rem 0 0.8rem;
+    }
+
+    .checkbox-field label {
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .checkbox-errors {
+      margin: -0.5rem 0 0.6rem 0;
+      color: var(--red);
+      font-size: 0.85rem;
+    }
+
     .self-badge {
       display: inline-block;
       padding: 0.35rem 0.65rem;
@@ -137,6 +155,18 @@
         <label for="{{ form.email.id }}">{{ form.email.label }} <span style="font-weight:400; font-size:0.9rem; color:rgba(31,41,51,0.65);">(optional)</span></label>
         {{ form.email(id=form.email.id, placeholder='optional') }}
 
+        <div class="checkbox-field">
+          {{ form.notify_by_email(id=form.notify_by_email.id) }}
+          <label for="{{ form.notify_by_email.id }}">{{ form.notify_by_email.label }}</label>
+        </div>
+        {% if form.notify_by_email.errors %}
+          <div class="checkbox-errors">
+            {% for error in form.notify_by_email.errors %}
+              <div>{{ error }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+
         <label for="{{ form.mobile_number.id }}">{{ form.mobile_number.label }} <span style="font-weight:400; font-size:0.9rem; color:rgba(31,41,51,0.65);">(optional)</span></label>
         {{ form.mobile_number(id=form.mobile_number.id, placeholder='optional') }}
 
@@ -164,6 +194,7 @@
               <th>Vorname</th>
               <th>Nachname</th>
               <th>E-Mail</th>
+              <th>Benachrichtigung</th>
               <th>Mobil</th>
               <th>Rolle</th>
               <th>Erstellt von</th>
@@ -177,6 +208,7 @@
                 <td>{{ user.first_name }}</td>
                 <td>{{ user.last_name }}</td>
                 <td>{{ user.email or '—' }}</td>
+                <td>{{ 'Ja' if user.notify_by_email and user.email else 'Nein' }}</td>
                 <td>{{ user.mobile_number or '—' }}</td>
                 <td>{{ user.role.name }}</td>
                 <td>{{ user.created_by.username if user.created_by else '—' }}</td>

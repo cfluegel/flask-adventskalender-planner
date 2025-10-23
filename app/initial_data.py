@@ -50,6 +50,7 @@ def _ensure_admin() -> None:
             last_name="Standard",
             email="admin@example.com",
             mobile_number=None,
+            notify_by_email=False,
             role=admin_role,
         )
         admin.set_password("admin")

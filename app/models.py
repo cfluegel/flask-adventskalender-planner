@@ -28,6 +28,7 @@ class User(UserMixin, db.Model):
     email = db.Column(db.String(255), unique=True, nullable=True)
     mobile_number = db.Column(db.String(32), nullable=True)
     password_hash = db.Column(db.String(64), nullable=False)
+    notify_by_email = db.Column(db.Boolean, nullable=False, default=False)
     created_by_id = db.Column(
         db.Integer,
         db.ForeignKey("users.id", ondelete="SET NULL"),

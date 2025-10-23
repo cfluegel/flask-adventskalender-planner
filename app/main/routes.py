@@ -260,6 +260,7 @@ def admin_users():
         last_name_value = form.last_name.data.strip()
         email_value = (form.email.data or "").strip()
         mobile_value = (form.mobile_number.data or "").strip()
+        notify_value = bool(form.notify_by_email.data) and bool(email_value)
 
         form.username.data = username_value
         form.first_name.data = first_name_value
@@ -287,6 +288,7 @@ def admin_users():
                     last_name=last_name_value,
                     email=email_value or None,
                     mobile_number=mobile_value or None,
+                    notify_by_email=notify_value,
                     created_by=current_user if current_user.is_authenticated else None,
                     role=role,
                 )
@@ -358,10 +360,12 @@ def admin_edit_user(user_id: int):
         form.email.data = user.email or ""
         form.mobile_number.data = user.mobile_number or ""
         form.role_id.data = user.role_id
+        form.notify_by_email.data = user.notify_by_email
 
     if form.validate_on_submit():
         email_value = (form.email.data or "").strip()
         mobile_value = (form.mobile_number.data or "").strip()
+        notify_value = bool(form.notify_by_email.data)
         form.email.data = email_value
         form.mobile_number.data = mobile_value
 
@@ -384,6 +388,7 @@ def admin_edit_user(user_id: int):
                     user.last_name = form.last_name.data
                     user.email = email_value or None
                     user.mobile_number = mobile_value or None
+                    user.notify_by_email = notify_value and bool(email_value)
                     user.role = role
                     password_value = form.password.data or ""
                     if password_value.strip():

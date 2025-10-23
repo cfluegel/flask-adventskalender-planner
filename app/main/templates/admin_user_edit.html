@@ -61,6 +61,16 @@
       background: rgba(47, 82, 51, 0.2);
     }
 
+    .checkbox-field {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .checkbox-field input[type="checkbox"] {
+      transform: scale(1.1);
+    }
+
     .back-link {
       display: inline-block;
       padding: 0.5rem 1rem;
@@ -127,6 +137,20 @@
           {% if form.email.errors %}
             <ul class="error-list">
               {% for error in form.email.errors %}
+                <li>{{ error }}</li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        </div>
+
+        <div class="form-field">
+          <div class="checkbox-field">
+            {{ form.notify_by_email(id=form.notify_by_email.id) }}
+            <label for="{{ form.notify_by_email.id }}">{{ form.notify_by_email.label }}</label>
+          </div>
+          {% if form.notify_by_email.errors %}
+            <ul class="error-list">
+              {% for error in form.notify_by_email.errors %}
                 <li>{{ error }}</li>
               {% endfor %}
             </ul>

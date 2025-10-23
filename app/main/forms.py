@@ -1,5 +1,5 @@
 from flask_wtf import FlaskForm
-from wtforms import HiddenField, PasswordField, SelectField, StringField, SubmitField
+from wtforms import BooleanField, HiddenField, PasswordField, SelectField, StringField, SubmitField
 from wtforms.validators import DataRequired, Email, Length, Optional
 
 
@@ -24,9 +24,19 @@ class UserCreateForm(FlaskForm):
     last_name = StringField("Nachname", validators=[DataRequired(), Length(max=120)])
     email = StringField("E-Mail", validators=[Optional(), Email(), Length(max=255)])
     mobile_number = StringField("Handynummer", validators=[Optional(), Length(max=32)])
+    notify_by_email = BooleanField("Benachrichtigung per E-Mail", default=False)
     password = PasswordField("Passwort", validators=[DataRequired(), Length(min=6)])
     role_id = SelectField("Rolle", coerce=int, validators=[DataRequired()])
     submit = SubmitField("Benutzer anlegen")
+
+    def validate(self, extra_validators=None):
+        if not super().validate(extra_validators=extra_validators):
+            return False
+        email_value = (self.email.data or "").strip()
+        if self.notify_by_email.data and not email_value:
+            self.notify_by_email.errors.append("Für E-Mail-Benachrichtigungen wird eine Adresse benötigt.")
+            return False
+        return True
 
 
 class UserEditForm(FlaskForm):
@@ -35,9 +45,19 @@ class UserEditForm(FlaskForm):
     last_name = StringField("Nachname", validators=[DataRequired(), Length(max=120)])
     email = StringField("E-Mail", validators=[Optional(), Email(), Length(max=255)])
     mobile_number = StringField("Handynummer", validators=[Optional(), Length(max=32)])
+    notify_by_email = BooleanField("Benachrichtigung per E-Mail", default=False)
     password = PasswordField("Neues Passwort", validators=[Optional(), Length(min=6)])
     role_id = SelectField("Rolle", coerce=int, validators=[DataRequired()])
     submit = SubmitField("Änderungen speichern")
+
+    def validate(self, extra_validators=None):
+        if not super().validate(extra_validators=extra_validators):
+            return False
+        email_value = (self.email.data or "").strip()
+        if self.notify_by_email.data and not email_value:
+            self.notify_by_email.errors.append("Für E-Mail-Benachrichtigungen wird eine Adresse benötigt.")
+            return False
+        return True
 
 
 class UserDeleteForm(FlaskForm):
