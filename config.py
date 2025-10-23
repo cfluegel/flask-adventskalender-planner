@@ -19,7 +19,7 @@ class Config:
     MAIL_USERNAME = os.environ.get('MAIL_USERNAME')
     MAIL_PASSWORD = os.environ.get('MAIL_PASSWORD')
     MAIL_DEFAULT_SENDER = os.environ.get('MAIL_DEFAULT_SENDER')
-    MAIL_SUPPRESS_SEND = _env_bool('MAIL_SUPPRESS_SEND', False)
+    MAIL_SUPPRESS_SEND = _env_bool('MAIL_SUPPRESS_SEND', True)
 
 class DevelopmentConfig(Config):
     DEBUG = True
@@ -30,3 +30,4 @@ class ProductionConfig(Config):
 class TestingConfig(Config):
     TESTING = True
     SQLALCHEMY_DATABASE_URI = 'sqlite:///:memory:'
+    MAIL_SUPPRESS_SEND = True

@@ -1,4 +1,4 @@
-from app.extensions import db
+from app.extensions import db, mail
 from app.models import AdventDay, Role, User
 
 
@@ -16,6 +16,22 @@ def _extract_row(html: str, username: str) -> str:
     row_start = html.rfind("<tr", 0, start)
     row_end = html.index("</tr>", start)
     return html[row_start:row_end]
+
+
+def _create_standard_user(client, role_id: int, username: str, password: str = "Passw0rd!") -> None:
+    client.post(
+        "/admin/benutzer",
+        data={
+            "username": username,
+            "first_name": "Vorname",
+            "last_name": "Nachname",
+            "email": "",
+            "mobile_number": "",
+            "password": password,
+            "role_id": str(role_id),
+        },
+        follow_redirects=True,
+    )
 
 
 def test_created_by_set_on_new_user(app, client):
@@ -416,3 +432,134 @@ def test_admin_calendar_contains_assignment_warning(app, client):
     assert response.status_code == 200
     html = response.get_data(as_text=True)
     assert "ist bereits einem anderen Tag zugewiesen" in html
+
+
+def test_participant_can_update_production_status(app, client):
+    login_admin(client)
+
+    with app.app_context():
+        role = Role.query.filter_by(name="Benutzer").first()
+        assert role is not None
+        role_id = role.id
+        day = AdventDay.query.filter_by(participant_id=None).first()
+        assert day is not None
+        day_id = day.id
+        season_year = day.season_year
+
+    username = "production.user"
+    password = "SecurePass9!"
+    _create_standard_user(client, role_id, username, password)
+
+    with app.app_context():
+        user = User.query.filter_by(username=username).first()
+        assert user is not None
+        day = AdventDay.query.get(day_id)
+        assert day is not None
+        day.participant = user
+        day.production_ready = False
+        db.session.commit()
+
+    client.get("/logout", follow_redirects=True)
+    login_response = client.post(
+        "/login",
+        data={"username": username, "password": password},
+        follow_redirects=True,
+    )
+    assert login_response.status_code == 200
+
+    response = client.post(
+        f"/profil/tag/{day_id}/herstellung",
+        data={
+            f"day-{day_id}-day_id": str(day_id),
+            f"day-{day_id}-production_done": "y",
+        },
+        follow_redirects=True,
+    )
+    assert response.status_code == 200
+
+    with app.app_context():
+        updated_day = AdventDay.query.get(day_id)
+        assert updated_day is not None
+        assert updated_day.production_ready is True
+
+    client.get("/logout", follow_redirects=True)
+    login_admin(client)
+    calendar_response = client.get(f"/admin/kalender/{season_year}")
+    assert calendar_response.status_code == 200
+    html = calendar_response.get_data(as_text=True)
+    assert "<th>Hergestellt</th>" in html
+    row = _extract_row(html, username)
+    assert row.count(">Ja<") >= 2
+
+
+def test_new_user_notification_email(app, client):
+    login_admin(client)
+
+    with app.app_context():
+        role = Role.query.filter_by(name="Benutzer").first()
+        assert role is not None
+        role_id = role.id
+
+    password = "InfoMail8!"
+    with mail.record_messages() as outbox:
+        response = client.post(
+            "/admin/benutzer",
+            data={
+                "username": "mailuser",
+                "first_name": "Mail",
+                "last_name": "Tester",
+                "email": "mail@example.com",
+                "mobile_number": "",
+                "notify_by_email": "y",
+                "password": password,
+                "role_id": str(role_id),
+            },
+            follow_redirects=True,
+        )
+
+    assert response.status_code == 200
+    assert len(outbox) == 1
+    message = outbox[0]
+    assert message.recipients == ["mail@example.com"]
+    assert "mailuser" in message.body
+    assert password in message.body
+
+
+def test_production_status_update_requires_assignment(app, client):
+    login_admin(client)
+
+    with app.app_context():
+        role = Role.query.filter_by(name="Benutzer").first()
+        assert role is not None
+        role_id = role.id
+        day = AdventDay.query.filter_by(participant_id=None).first()
+        assert day is not None
+        day_id = day.id
+
+    assigned_username = "assigned.user"
+    other_username = "other.user"
+    password = "AnotherPass3!"
+    _create_standard_user(client, role_id, assigned_username, password)
+    _create_standard_user(client, role_id, other_username, password)
+
+    with app.app_context():
+        assigned_user = User.query.filter_by(username=assigned_username).first()
+        assert assigned_user is not None
+        day = AdventDay.query.get(day_id)
+        assert day is not None
+        day.participant = assigned_user
+        day.production_ready = False
+        db.session.commit()
+
+    client.get("/logout", follow_redirects=True)
+    client.post("/login", data={"username": other_username, "password": password}, follow_redirects=True)
+
+    response = client.post(
+        f"/profil/tag/{day_id}/herstellung",
+        data={
+            f"day-{day_id}-day_id": str(day_id),
+            f"day-{day_id}-production_done": "y",
+        },
+        follow_redirects=False,
+    )
+    assert response.status_code == 403

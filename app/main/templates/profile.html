@@ -31,18 +31,52 @@
     .profile-list li {
       display: flex;
       flex-direction: column;
+      gap: 0.5rem;
     }
 
     .profile-label {
       font-size: 0.85rem;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: rgba(31, 41, 51, 0.5);
+      color: rgba(31, 41, 51, 0.55);
     }
 
     .profile-value {
       font-weight: 600;
-      color: var(--red);
+      color: var(--green);
+    }
+
+    .status-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      align-items: center;
+      padding: 0.6rem 0.9rem;
+      border: 1px solid rgba(47, 82, 51, 0.2);
+      border-radius: 8px;
+      background: rgba(47, 82, 51, 0.06);
+    }
+
+    .status-form label {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    .status-form button {
+      border-radius: 6px;
+      border: 1px solid rgba(47, 82, 51, 0.3);
+      background: rgba(47, 82, 51, 0.15);
+      color: var(--green);
+      font-weight: 600;
+      padding: 0.45rem 0.9rem;
+      cursor: pointer;
+    }
+
+    .status-form button:hover {
+      background: rgba(47, 82, 51, 0.25);
     }
   </style>
 
@@ -79,9 +113,24 @@
         <p>Aktuell zugewiesene Tage:</p>
         <ul class="profile-list">
           {% for day in user.advent_days %}
+            {% set status_form = production_forms.get(day.id) %}
             <li>
               <span class="profile-label">Tag</span>
               <span class="profile-value">{{ day.day_number }}. Dezember</span>
+              {% if status_form %}
+                <form
+                  method="post"
+                  action="{{ url_for('main.update_production_status', day_id=day.id) }}"
+                  class="status-form"
+                >
+                  {{ status_form.hidden_tag() }}
+                  <label for="{{ status_form.production_done.id }}">
+                    {{ status_form.production_done(id=status_form.production_done.id) }}
+                    Herstellung abgeschlossen
+                  </label>
+                  {{ status_form.submit(class_='status-submit', value='Speichern') }}
+                </form>
+              {% endif %}
             </li>
           {% endfor %}
         </ul>

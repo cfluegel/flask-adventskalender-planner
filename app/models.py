@@ -78,6 +78,7 @@ class AdventDay(db.Model):
     day_date = db.Column(db.Date, nullable=False)
     season_year = db.Column(db.Integer, nullable=False)
     participant_id = db.Column(db.Integer, db.ForeignKey("users.id"), nullable=True)
+    production_ready = db.Column(db.Boolean, nullable=False, default=False)
 
     participant = db.relationship("User", back_populates="advent_days")
 

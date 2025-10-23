@@ -74,3 +74,9 @@ class AssignDayForm(FlaskForm):
 class UnassignDayForm(FlaskForm):
     day_id = HiddenField(validators=[DataRequired()])
     submit = SubmitField("Zuweisung entfernen")
+
+
+class DayProductionStatusForm(FlaskForm):
+    day_id = HiddenField(validators=[DataRequired()])
+    production_done = BooleanField("Herstellung abgeschlossen")
+    submit = SubmitField("Speichern")

@@ -125,7 +125,8 @@
               <th>Datum</th>
               <th>Vorname</th>
               <th>Nachname</th>
-              <th>Status</th>
+              <th>Vergeben</th>
+              <th>Hergestellt</th>
               <th>Aktion</th>
             </tr>
           </thead>
@@ -140,9 +141,16 @@
                 <td>{{ day.participant.last_name if day.participant else '—' }}</td>
                 <td>
                   {% if day.is_assigned() %}
-                    <span class="tag-assigned">verplant</span>
+                    <span class="tag-assigned">Ja</span>
                   {% else %}
-                    <span class="tag-free">frei</span>
+                    <span class="tag-free">Nein</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if day.production_ready %}
+                    <span class="tag-assigned">Ja</span>
+                  {% else %}
+                    <span class="tag-free">Nein</span>
                   {% endif %}
                 </td>
                 <td class="action-cell">

@@ -13,6 +13,7 @@ from sqlalchemy.orm import joinedload
 from . import main_bp
 from .forms import (
     AssignDayForm,
+    DayProductionStatusForm,
     CreateNextYearForm,
     LoginForm,
     PhaseSelectionForm,
@@ -22,6 +23,7 @@ from .forms import (
     UnassignDayForm,
 )
 from ..extensions import db
+from ..mail_service import notify_new_user_async
 from ..initial_data import ensure_year_exists
 from ..models import AdventDay, AppSetting, Role, User
 
@@ -184,7 +186,42 @@ def status():
 @main_bp.route("/profil")
 @login_required
 def profile():
-    return render_template("profile.html", user=current_user)
+    forms: dict[int, DayProductionStatusForm] = {}
+    for day in current_user.advent_days:
+        form = DayProductionStatusForm(prefix=f"day-{day.id}")
+        form.day_id.data = str(day.id)
+        form.production_done.data = day.production_ready
+        forms[day.id] = form
+
+    return render_template("profile.html", user=current_user, production_forms=forms)
+
+
+@main_bp.post("/profil/tag/<int:day_id>/herstellung")
+@login_required
+def update_production_status(day_id: int):
+    day = AdventDay.query.get_or_404(day_id)
+    if day.participant_id != current_user.id:
+        abort(403)
+
+    form = DayProductionStatusForm(prefix=f"day-{day.id}")
+    if not form.validate_on_submit():
+        flash("Ungültige Eingabe.", "danger")
+        return redirect(url_for("main.profile"))
+
+    try:
+        submitted_day_id = int(form.day_id.data)
+    except (TypeError, ValueError):
+        flash("Ungültige Eingabe.", "danger")
+        return redirect(url_for("main.profile"))
+
+    if submitted_day_id != day_id:
+        flash("Ungültige Eingabe.", "danger")
+        return redirect(url_for("main.profile"))
+
+    day.production_ready = bool(form.production_done.data)
+    db.session.commit()
+    flash("Herstellungsstatus aktualisiert.", "success")
+    return redirect(url_for("main.profile"))
 
 
 @main_bp.route("/admin", methods=["GET", "POST"])
@@ -261,6 +298,7 @@ def admin_users():
         email_value = (form.email.data or "").strip()
         mobile_value = (form.mobile_number.data or "").strip()
         notify_value = bool(form.notify_by_email.data) and bool(email_value)
+        raw_password = form.password.data
 
         form.username.data = username_value
         form.first_name.data = first_name_value
@@ -292,9 +330,10 @@ def admin_users():
                     created_by=current_user if current_user.is_authenticated else None,
                     role=role,
                 )
-                new_user.set_password(form.password.data)
+                new_user.set_password(raw_password)
                 db.session.add(new_user)
                 db.session.commit()
+                notify_new_user_async(new_user.username, raw_password, new_user.email, new_user.notify_by_email)
                 flash(f"Benutzer {new_user.username} wurde erstellt.", "success")
                 return redirect(url_for("main.admin_users"))
 
@@ -510,7 +549,10 @@ def admin_assign_day(year: int, day_id: int):
         flash("Der Standard-Admin kann nicht zugewiesen werden.", "danger")
         return redirect(url_for("main.admin_calendar", year=year))
 
+    previous_participant_id = day.participant_id
     day.participant = user
+    if previous_participant_id != user.id:
+        day.production_ready = False
     db.session.commit()
     flash(f"Tag {day.day_number} ist jetzt {user.get_full_name()} zugewiesen.", "success")
     return redirect(url_for("main.admin_calendar", year=year))
@@ -548,6 +590,7 @@ def admin_unassign_day(year: int, day_id: int):
 
     previous_user = day.participant.get_full_name() if day.participant else "jemandem"
     day.participant = None
+    day.production_ready = False
     db.session.commit()
     flash(f"Zuweisung für Tag {day.day_number} ({previous_user}) wurde entfernt.", "success")
     return redirect(url_for("main.admin_calendar", year=year))
