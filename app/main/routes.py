@@ -23,7 +23,7 @@ from .forms import (
     UnassignDayForm,
 )
 from ..extensions import db
-from ..mail_service import notify_new_user_async
+from ..mail_service import notify_new_user_async, notify_phase_change_async
 from ..initial_data import ensure_year_exists
 from ..models import AdventDay, AppSetting, Role, User
 
@@ -236,7 +236,16 @@ def admin_dashboard():
     phase_form.phase.choices = [(phase["name"], phase["name"]) for phase in PHASES]
 
     if phase_form.submit.data and phase_form.validate_on_submit():
-        AppSetting.set("current_phase", phase_form.phase.data)
+        selected_phase = phase_form.phase.data
+        AppSetting.set("current_phase", selected_phase)
+        recipients = [
+            user.email
+            for user in User.query.filter(
+                User.notify_by_email.is_(True),
+                User.email.isnot(None),
+            ).all()
+        ]
+        notify_phase_change_async(selected_phase, recipients)
         flash("Phase wurde aktualisiert.", "success")
         return redirect(url_for("main.admin_dashboard"))
 

@@ -525,6 +525,73 @@ def test_new_user_notification_email(app, client):
     assert password in message.body
 
 
+def test_phase_change_sends_notifications(app, client):
+    login_admin(client)
+
+    with app.app_context():
+        role = Role.query.filter_by(name="Benutzer").first()
+        assert role is not None
+        user = User(
+            username="phase.notify",
+            first_name="Phase",
+            last_name="Notify",
+            email="phase@example.com",
+            notify_by_email=True,
+            role=role,
+        )
+        user.set_password("SecretPhase1!")
+        db.session.add(user)
+        db.session.commit()
+
+    with mail.record_messages() as outbox:
+        response = client.post(
+            "/admin",
+            data={"phase-phase": "Umsetzungsphase", "phase-submit": "Phase übernehmen"},
+            follow_redirects=True,
+        )
+
+    assert response.status_code == 200
+    assert len(outbox) == 1
+    message = outbox[0]
+    assert message.recipients == ["phase@example.com"]
+    assert message.subject == "Phasewechsel: Umsetzungsphase"
+    assert "Umsetzungsphase" in message.body
+
+
+def test_phase_change_to_auspacken_adds_greeting(app, client):
+    login_admin(client)
+
+    with app.app_context():
+        role = Role.query.filter_by(name="Benutzer").first()
+        assert role is not None
+        user = User(
+            username="phase.holiday",
+            first_name="Phase",
+            last_name="Holiday",
+            email="holiday@example.com",
+            notify_by_email=True,
+            role=role,
+        )
+        user.set_password("SecretPhase2!")
+        db.session.add(user)
+        db.session.commit()
+
+    with mail.record_messages() as outbox:
+        response = client.post(
+            "/admin",
+            data={"phase-phase": "Auspacken", "phase-submit": "Phase übernehmen"},
+            follow_redirects=True,
+        )
+
+    assert response.status_code == 200
+    assert len(outbox) == 1
+    message = outbox[0]
+    assert message.recipients == ["holiday@example.com"]
+    assert message.subject == "Phasewechsel: Auspacken"
+    assert "Auspacken" in message.body
+    assert "Freude" in message.body or "frohe" in message.body.lower()
+
+
 def test_production_status_update_requires_assignment(app, client):
     login_admin(client)
 
