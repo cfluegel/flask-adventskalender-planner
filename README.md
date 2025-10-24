@@ -10,22 +10,24 @@ Planungswerkzeug für einen gemeinschaftlichen Adventskalender: 24 Teilnehmende 
 
 ## Funktionsumfang
 
-- **Öffentliche Startseite** mit Jahresübersicht aller Adventstage (Status "frei" oder "verplant") samt Phasen-Badge.
+- **Öffentliche Startseite** mit Jahresübersicht aller Adventstage (Spalten *Vergeben*/*Hergestellt*) samt Phasen-Badge.
 - **Status-Seite** mit Zeitstrahl der vier Projektphasen (Planung, Umsetzung, Verteilung, Auspacken).
 - **Benutzerkonto & Login**
   - Login/Logout, Profilseite mit eigenen Stammdaten und zugewiesenen Tagen.
+  - Teilnehmer können den Herstellungsstatus ihrer Tage setzen; Admins sehen ihn in der Kalenderübersicht.
   - E-Mail und Mobilnummer sind optional; Passwörter werden bei der Anlage oder Änderung gehasht.
 - **Administrator-Funktionen**
-  - Dashboard zur Phasensteuerung und Anlage der Adventstage für kommende Jahre.
+  - Dashboard zur Phasensteuerung und Anlage der Adventstage für kommende Jahre. Beim Wechsel erhalten alle benachrichtigungsbereiten Teilnehmenden eine E-Mail; für die Phase „Auspacken“ enthält sie einen zusätzlichen Gruß.
   - Benutzerverwaltung mit Übersicht, Passwort-Generator, Sichtbarkeitstoggle, optionalen Kontaktdaten und Bearbeiten-/Löschen-Aktionen (Schutz eigener und letzter Admin-Accounts).
-  - Kalenderübersicht pro Jahr mit farbigen Stati, Jahr-Navigation und Formularen zum Zuweisen/Freigeben von Tagen (Standard-Admin ist nicht zuweisbar).
+  - Kalenderübersicht pro Jahr mit farbigen Stati (*Vergeben*/*Hergestellt*), Jahr-Navigation und Formularen zum Zuweisen/Freigeben von Tagen (Standard-Admin ist nicht zuweisbar).
 
 ## Projektstruktur
 
 ```
 app/
   __init__.py          # App-Factory, Initialdaten
-  extensions.py        # db, migrate, login_manager
+  extensions.py        # db, migrate, login_manager, Mail
+  mail_service.py      # Asynchrone E-Mail-Helfer (neuer User, Phasenwechsel)
   initial_data.py      # Seed-Logik (Rollen, Admin, Adventstage, Phase)
   models.py            # Role, User, AdventDay, AppSetting
   main/                # Routes, Forms, Templates, Static Assets
@@ -65,7 +67,13 @@ Beim ersten Start werden Adventstage automatisch für das laufende Jahr angelegt
 - **Jahreslogik**: Adventstage werden pro Jahr verwaltet, Navigation in `/admin/kalender/` erlaubt Wechsel zwischen vorhandenen Jahren.
 - **Seed-Logik**: `ensure_initial_data()` läuft bei App-Start, prüft Tabellen und legt fehlende Standarddaten nach.
 - **Passwortgenerator**: In der Benutzerverwaltung steht ein 12-stelliges Zufallspasswort (Groß-/Kleinbuchstaben, Ziffern, `-_!+`) zur Verfügung; Anzeige kann umgeschaltet werden.
-- **Tests**: Derzeit keine automatisierten Tests vorhanden.
+- **Automatisierte Tests**: `pytest` deckt u. a. Benutzeranlage, Mailversand und Produktionsstatus ab (`tests/test_user_creation.py`).
+
+## E-Mail-Benachrichtigungen
+
+- **Zugangsdaten**: Bei der Benutzeranlage erhalten neue Teilnehmende automatisch eine E-Mail mit Benutzername und Passwort, sofern eine E-Mail-Adresse hinterlegt ist und der Benachrichtigungshaken aktiv ist.
+- **Phasenwechsel**: Beim Wechsel der Projektphase informiert die Plattform alle benachrichtigungsbereiten Teilnehmenden. Für die Phase „Auspacken“ wird zusätzlich ein kurzer Gruß versendet.
+- **Konfiguration**: SMTP-Parameter werden über Umgebungsvariablen (`MAIL_SERVER`, `MAIL_PORT`, `MAIL_USE_TLS/SSL`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_DEFAULT_SENDER`) gesetzt. In der Testkonfiguration ist der Versand via `MAIL_SUPPRESS_SEND=True` deaktiviert.
 
 ## Ausblick / ToDo-Ideen
 
