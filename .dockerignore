@@ -1,37 +1,45 @@
-# Ignore version control metadata
+# Version control & tooling metadata
 .git
 .gitignore
+.dockerignore
 
 # Python cache and build artifacts
 __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
+build/
+dist/
 
-# Virtual environments
+# Virtual environments & local tooling
 .env
+.env.*
 .venv
-env/
 venv/
 ENV/
+env/
 env.bak/
 venv.bak/
 
-# Local configuration & data
+# Local configuration & runtime data
 instance/
+backups/
 *.sqlite3
 *.db
 *.log
+*.pid
+
+# Tests & docs (not needed in runtime image)
+tests/
+README.md
+AGENTS.md
 
 # Editor / IDE files
 .vscode/
 .idea/
 *.swp
+*.swo
 
-# Test artifacts
-.coverage
-coverage.xml
-htmlcov/
-
-# System files
+# System / OS noise
 .DS_Store
+Thumbs.db
